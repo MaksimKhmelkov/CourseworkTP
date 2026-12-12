@@ -23,3 +23,8 @@ A Python-based service for algorithmic music generation. This project generates 
    ```bash
    git clone https://github.com/MaksimKhmelkov/CourseworkTP.git
    cd CourseworkTP
+2. Install the required dependencies:
+   pip install -r requirements.txt
+🚀 Usage
+Run the main script to start the interactive console:
+python main.py
