@@ -14,7 +14,8 @@ from generator.presets import (
 )
 from generator.instruments import (
     Instrument, SineInstrument, TriangleInstrument, PadInstrument,
-    BassInstrument, SawInstrument, GuitarInstrument,  # ← добавь
+    AmbientPadInstrument, RhodesInstrument, VinylCrackleInstrument,
+    BassInstrument, SawInstrument, GuitarInstrument,
     KickInstrument, SnareInstrument, HiHatInstrument,
     RestInstrument, SAMPLE_RATE
 )

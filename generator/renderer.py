@@ -7,9 +7,10 @@ from scipy.io import wavfile
 from typing import List, Dict, Tuple
 from generator.melody import Note
 from generator.instruments import (
-    SineInstrument, TriangleInstrument, PadInstrument, BassInstrument,
-    SawInstrument, KickInstrument, SnareInstrument, HiHatInstrument,
-    RestInstrument, SAMPLE_RATE
+    SineInstrument, TriangleInstrument, PadInstrument, AmbientPadInstrument,
+    RhodesInstrument, VinylCrackleInstrument, BassInstrument,
+    SawInstrument, GuitarInstrument, KickInstrument, SnareInstrument,
+    HiHatInstrument, RestInstrument, SAMPLE_RATE
 )
 from generator.presets import InstrumentType
 from generator.exceptions import FileWriteException, AudioGenerationException
@@ -21,6 +22,8 @@ class AudioRenderer:
             InstrumentType.SINE: SineInstrument(),
             InstrumentType.TRIANGLE: TriangleInstrument(),
             InstrumentType.PAD: PadInstrument(),
+            InstrumentType.AMBIENT_PAD: AmbientPadInstrument(),
+            InstrumentType.RHODES: RhodesInstrument(),
             InstrumentType.BASS: BassInstrument(),
             InstrumentType.SAW: SawInstrument(),
             InstrumentType.GUITAR: GuitarInstrument(),
@@ -28,19 +31,22 @@ class AudioRenderer:
             InstrumentType.SNARE: SnareInstrument(),
             InstrumentType.Hihat: HiHatInstrument(),
             InstrumentType.REST: RestInstrument(),
+            InstrumentType.VINYL: VinylCrackleInstrument(),
         }
-        # Volume levels for mixing
         self.track_levels = {
             InstrumentType.SINE: 0.5,
             InstrumentType.TRIANGLE: 0.55,
             InstrumentType.PAD: 0.35,
-            InstrumentType.BASS: 0.5,
+            InstrumentType.AMBIENT_PAD: 0.3,
+            InstrumentType.RHODES: 0.7,
+            InstrumentType.BASS: 0.35,
             InstrumentType.SAW: 0.4,
-            InstrumentType.GUITAR: 0.45,
-            InstrumentType.KICK: 0.7,
-            InstrumentType.SNARE: 0.45,
-            InstrumentType.Hihat: 0.25,
+            InstrumentType.GUITAR: 0.9,
+            InstrumentType.KICK: 0.4,
+            InstrumentType.SNARE: 0.4,
+            InstrumentType.Hihat: 0.15,
             InstrumentType.REST: 0.0,
+            InstrumentType.VINYL: 0.06,
         }
 
     def render_note(self, note: Note) -> np.ndarray:
@@ -54,7 +60,7 @@ class AudioRenderer:
         return samples * note.velocity * level
 
     def render_track(self, notes: List[Note]) -> np.ndarray:
-        """Render a sequential track (notes one after another)."""
+        """Render a sequential track."""
         if not notes:
             return np.zeros(0, dtype=np.float32)
         rendered = [self.render_note(n) for n in notes]
@@ -62,7 +68,7 @@ class AudioRenderer:
 
     def render_drums(self, events: List[Tuple[float, InstrumentType]],
                      total_duration: float) -> np.ndarray:
-        """Render drum events placed at specific times (polyphonic)."""
+        """Render drum events placed at specific times."""
         total_samples = int(total_duration * SAMPLE_RATE)
         output = np.zeros(total_samples, dtype=np.float32)
 
@@ -70,7 +76,6 @@ class AudioRenderer:
             inst = self.instruments.get(inst_type)
             if inst is None:
                 continue
-            # Drum sounds are short fixed-length
             duration = 0.15 if inst_type == InstrumentType.Hihat else 0.3
             samples = inst.generate(duration, 100.0)
             level = self.track_levels.get(inst_type, 0.5)
@@ -84,10 +89,7 @@ class AudioRenderer:
         return output
 
     def add_reverb(self, audio: np.ndarray, mix: float = 0.25) -> np.ndarray:
-        """
-        Simple reverb: add delayed, attenuated copies.
-        Creates a sense of space.
-        """
+        """Simple reverb."""
         if len(audio) == 0:
             return audio
         delay1 = int(0.08 * SAMPLE_RATE)
@@ -100,7 +102,7 @@ class AudioRenderer:
         return audio * (1 - mix) + wet * mix
 
     def render_melody(self, tracks: Dict) -> np.ndarray:
-        """Mix lead + bass + drums into one stereo-ready mono track."""
+        """Mix lead + bass + drums."""
         lead = self.render_track(tracks["lead"])
         bass = self.render_track(tracks["bass"])
         total_duration = max(
@@ -109,8 +111,8 @@ class AudioRenderer:
         )
         drums = self.render_drums(tracks["drums"], total_duration)
 
-        # Align lengths
         max_len = max(len(lead), len(bass), len(drums))
+
         def pad(arr):
             if len(arr) < max_len:
                 return np.concatenate([arr, np.zeros(max_len - len(arr), dtype=np.float32)])
@@ -118,15 +120,17 @@ class AudioRenderer:
 
         mixed = pad(lead) + pad(bass) + pad(drums)
 
-        # Soft lowpass to remove harshness
-        # (simple moving average — cheap but effective)
+        # Add vinyl crackle for Lo-Fi
+        if tracks.get("vinyl_crackle"):
+            vinyl = VinylCrackleInstrument().generate(total_duration, 100.0)
+            vinyl_padded = pad(vinyl)
+            mixed += vinyl_padded
+
         kernel = np.ones(3) / 3
         mixed = np.convolve(mixed, kernel, mode='same')
 
-        # Add reverb for space
         mixed = self.add_reverb(mixed, mix=0.2)
 
-        # Normalize to 0.75 (not too loud)
         max_amp = np.max(np.abs(mixed))
         if max_amp > 0:
             mixed = mixed / max_amp * 0.75

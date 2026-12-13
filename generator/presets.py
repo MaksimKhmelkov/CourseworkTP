@@ -12,60 +12,63 @@ class InstrumentType(Enum):
     SINE = "sine"
     TRIANGLE = "triangle"
     PAD = "pad"
+    AMBIENT_PAD = "ambient_pad"
+    RHODES = "rhodes"
     BASS = "bass"
     SAW = "saw"
-    GUITAR = "guitar" 
+    GUITAR = "guitar"
     KICK = "kick"
     SNARE = "snare"
     Hihat = "hihat"
     REST = "rest"
+    VINYL = "vinyl"
 
 
 GENRES: Dict[str, Dict] = {
     "rock": {
         "name": "Rock",
         "bpm": 120,
-        "base_freq": 110.00,          # A2
+        "base_freq": 110.00,
         "scale": "minor",
         "lead": InstrumentType.GUITAR,
-        "bass": InstrumentType.BASS,  # Deep bass
+        "bass": InstrumentType.BASS,
         "drums": [InstrumentType.KICK, InstrumentType.SNARE, InstrumentType.Hihat],
-        "note_duration_range": (0.4, 0.9),
-        "step_probability": 0.55,
+        "note_duration_range": (0.15, 0.35),
+        "step_probability": 0.4,
         "octave_range": 1,
         "complexity": 0.8,
-        "description": "Fast tempo, minor key, sawtooth lead, full drum kit"
+        "description": "Fast tempo, minor key, electric guitar lead, full drum kit"
     },
     "calm": {
         "name": "Calm",
-        "bpm": 60,
-        "base_freq": 261.63,          # C4
+        "bpm": 50,
+        "base_freq": 261.63,
         "scale": "major",
-        "lead": InstrumentType.TRIANGLE,  # Soft flute-like
-        "bass": InstrumentType.PAD,       # Warm pad underneath
-        "drums": [],                       # No drums
-        "note_duration_range": (1.0, 2.0),
-        "step_probability": 0.9,
+        "lead": InstrumentType.AMBIENT_PAD,
+        "bass": InstrumentType.AMBIENT_PAD,
+        "drums": [],
+        "note_duration_range": (3.0, 6.0),
+        "step_probability": 0.95,
         "octave_range": 1,
-        "complexity": 0.3,
-        "description": "Slow tempo, major key, soft triangle lead, warm pad, no drums"
+        "complexity": 0.2,
+        "description": "Very slow tempo, major key, ambient pad, no drums, meditative"
     },
     "lofi": {
         "name": "Lo-Fi",
-        "bpm": 80,
-        "base_freq": 146.83,          # D3
+        "bpm": 75,
+        "base_freq": 146.83,
         "scale": "minor",
-        "lead": InstrumentType.TRIANGLE,
+        "lead": InstrumentType.RHODES,
         "bass": InstrumentType.BASS,
         "drums": [InstrumentType.KICK, InstrumentType.Hihat],
-        "note_duration_range": (0.6, 1.2),
+        "vinyl_crackle": True,
+        "note_duration_range": (0.5, 1.0),
         "step_probability": 0.75,
         "octave_range": 1,
         "complexity": 0.5,
-        "description": "Medium tempo, chill triangle lead, soft bass, kick+hihat"
+        "description": "Medium tempo, Rhodes electric piano, vinyl crackle, chill beats"
     }
 }
-
 
 def get_available_genres() -> List[str]:
     return list(GENRES.keys())

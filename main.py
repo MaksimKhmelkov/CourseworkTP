@@ -2,7 +2,8 @@
 Main entry point for Music Generator application.
 Implements interactive console interface with regex-based input validation (Lab 2 connection).
 """
-
+import random
+import time
 import re
 import sys
 import os
@@ -20,7 +21,8 @@ from generator.exceptions import (
     Mp3EncodingException
 )
 
-
+# Initialize random with high-precision seed for unique melodies every run
+random.seed(time.time_ns() ^ (os.getpid() * 1000003))
 class InputValidator:
     """
     Validates user input using regular expressions (Lab 2 connection).
