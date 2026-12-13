@@ -225,3 +225,9 @@ __marimo__/
 __pycache__/
 *.pyc
 *.pyo
+
+# Test audio files
+test_*.wav
+test_*.mp3
+*.mp3
+*.wav
