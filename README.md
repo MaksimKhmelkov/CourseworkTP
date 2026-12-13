@@ -1,21 +1,30 @@
 # 🎵 Music Generator
 
-A Python-based service for algorithmic music generation. This project generates random musical compositions in various genres, taking into account basic music theory, and exports the result to MP3.
+A Python-based service for algorithmic music generation with a Graphical User Interface. This project generates random musical compositions in various genres, taking into account music theory, and exports the result to MP3.
 
 **Coursework for the discipline: "Programming Technologies"**
 
+![Python](https://img.shields.io/badge/Python-3.8+-blue?logo=python)
+![Tkinter](https://img.shields.io/badge/GUI-Tkinter-green)
+![NumPy](https://img.shields.io/badge/Audio-NumPy-orange)
+
 ## ✨ Features
-- **Genre Selection:** Generate music in different styles (Rock, Calm, Lo-Fi)
-- **Algorithmic Composition:** Creates melodies using motifs, repetitions, and cadences
-- **Sound Synthesis:** Generates raw audio waves (sine waves, kick drums) with ADSR envelopes
-- **MP3 Export:** Encodes the final audio mix into a standard MP3 file
-- **Interactive CLI:** User-friendly console interface for selecting parameters
+- **Graphical User Interface (GUI):** Built with Tkinter, featuring track generation, genre info, and a history of recordings.
+- **Genre Selection:** Generate music in different styles (Rock, Calm, Lo-Fi).
+- **Algorithmic Composition:** Creates melodies using motifs, repetitions, chord progressions, and cadences.
+- **Advanced Sound Synthesis:** 
+  - 🎸 **Electric Guitar** (Power chords, distortion, palm-muting) for Rock.
+  - 🎹 **Rhodes Piano** (Tape saturation, wow & flutter) for Lo-Fi.
+  - 🌌 **Ambient Pad** (Detuned oscillators, slow attack) for Calm.
+- **MP3 Export:** Encodes the final audio mix into a standard MP3 file.
+- **True Randomness:** Uses `SystemRandom` to ensure every generation is unique.
 
 ## 🛠️ Tech Stack & Dependencies
 - **Python 3.8+**
-- **NumPy:** High-performance array computing for audio wave generation
-- **SciPy:** Handling and saving raw audio data to WAV format
-- **lameenc:** Pure Python MP3 encoding (no external FFmpeg required)
+- **NumPy:** High-performance array computing for audio wave generation.
+- **SciPy:** Handling and saving raw audio data to WAV format.
+- **lameenc:** Pure Python MP3 encoding.
+- **Tkinter:** Built-in GUI framework.
 
 ## 📦 Installation
 
@@ -27,25 +36,25 @@ A Python-based service for algorithmic music generation. This project generates 
 2. Install the required dependencies:
    ```bash
       pip install -r requirements.txt
-
+   
 🚀 Usage
+Console Mode
 Run the main script to start the interactive console:
    ```bash
    python main.py
 
-Follow the on-screen prompts to select a genre and generate your track. The resulting MP3 file will be saved in the project directory.
-
-🧪 Testing
-Run all tests to verify the complete pipeline:
+GUI Mode
+Launch the graphical interface:
    ```bash
-   python run_all_tests.py
+   python run_gui.py
+# or
+python main.py --gui
 
-12345678910111213
 📚 Connection to Laboratory Works
 This coursework integrates the core concepts studied during the semester, adapted for Python:
 Lab 1 (Containers): Extensive use of Python's built-in list and dict structures, as well as numpy.ndarray for storing and manipulating audio samples and genre presets.
-Lab 2 (Regular Expressions): The re module is used in the CLI (main.py) to validate user input (e.g., checking genre names, validating custom BPM inputs).
-Lab 3 (Libraries): The project is strictly divided into a reusable core package (generator/) and an application layer (main.py), demonstrating modular architecture.
+Lab 2 (Regular Expressions): The re module is used in the CLI (main.py) to validate user input (e.g., checking genre names, validating custom filenames).
+Lab 3 (Libraries/Modules): The project is strictly divided into a reusable core package (generator/) and an application layer (main.py, gui.py), demonstrating modular architecture.
 Lab 5 (Exceptions): A custom exception hierarchy (MusicException and its subclasses) is implemented to handle invalid genres, audio generation errors, and file I/O issues gracefully.
 
 👨‍💻 Author
