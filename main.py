@@ -26,7 +26,40 @@ from generator.exceptions import (
     FileWriteException,
     Mp3EncodingException
 )
+def show_help():
+    """Show usage help."""
+    print("Usage:")
+    print("  python main.py          - Console mode")
+    print("  python main.py --gui    - GUI mode")
+    print("  python main.py --help   - Show this help")
+    print()
 
+
+def main_console():
+    """Console mode (original functionality)."""
+    # ... (весь твой существующий код main.py) ...
+    # Оставь весь код из main.py как есть, просто оберни его в функцию main_console()
+
+
+def main_gui():
+    """GUI mode."""
+    from gui import main as gui_main
+    gui_main()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        if sys.argv[1] == "--gui":
+            main_gui()
+        elif sys.argv[1] == "--help":
+            show_help()
+        else:
+            print(f"Unknown option: {sys.argv[1]}")
+            show_help()
+            sys.exit(1)
+    else:
+        # Default to console mode
+        main_console()
 
 class InputValidator:
     """Validates user input using regular expressions (Lab 2 connection)."""
