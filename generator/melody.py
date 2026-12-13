@@ -102,40 +102,80 @@ class MelodyGenerator:
             return self._generate_melodic_lead(target_duration)
 
     def _generate_rock_riff(self, target_duration: float) -> List[Note]:
-        """Rock riff: repeating power chord pattern with palm-muting."""
+        """Rock riff: multiple patterns with random variations."""
         notes = []
         total = 0.0
 
-        riff_pattern = [0, 0, 3, 0, 5, 3, 0, None]
-        note_duration = self.beat_duration * 0.5
+        # Multiple riff patterns (semitone offsets from base_freq)
+        riff_patterns = [
+            [0, 0, 3, 0, 5, 3, 0, None],          # Classic rock
+            [0, 0, 0, 3, 5, 5, 3, 0],              # Palm-muted chug
+            [0, 3, 5, 3, 0, 5, 3, 0],              # Ascending-descending
+            [0, 0, 5, 5, 3, 3, 0, 0],              # Power chord progression
+            [0, 2, 0, 3, 5, 3, 2, 0],              # Bluesy rock
+            [0, 0, 0, 0, 5, 5, 5, 5],              # Simple power
+            [0, 3, 0, 5, 0, 3, 0, 7],              # Jumping intervals
+        ]
+    
+        # Rhythm variations (durations in beats)
+        rhythm_patterns = [
+            [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],  # All 8th notes
+            [1.0, 0.5, 0.5, 1.0, 0.5, 0.5, 1.0, 0.5],  # Mixed
+            [0.5, 0.5, 1.0, 0.5, 0.5, 1.0, 0.5, 0.5],  # Syncopated
+            [1.0, 1.0, 0.5, 0.5, 1.0, 1.0, 0.5, 0.5],  # Heavy
+            [0.5, 0.5, 0.5, 0.5, 1.0, 1.0, 0.5, 0.5],  # Build-up
+        ]
+
+        # Pick random pattern and rhythm for this run
+        base_pattern = _rng.choice(riff_patterns)
+        base_rhythm = _rng.choice(rhythm_patterns)
+    
+        # Random transpose offset for variety
+        transpose_offsets = [0, 0, 0, 5, -2, 7, -5]  # Mostly no transpose, sometimes up/down
+        current_transpose = 0
 
         variation_count = 0
         while total < target_duration:
-            for semitones in riff_pattern:
+            # Every 4 repetitions, change pattern or rhythm
+            if variation_count % 4 == 0 and variation_count > 0:
+                if _rng.random() < 0.5:
+                    base_pattern = _rng.choice(riff_patterns)
+                if _rng.random() < 0.5:
+                    base_rhythm = _rng.choice(rhythm_patterns)
+                current_transpose = _rng.choice(transpose_offsets)
+
+            # Play the pattern with current rhythm
+            for i, semitones in enumerate(base_pattern):
                 if total >= target_duration:
                     break
 
                 if semitones is None:
-                    notes.append(Note(0, note_duration, InstrumentType.REST, 0))
-                    total += note_duration
+                    # Rest
+                    duration = base_rhythm[i] * self.beat_duration
+                    notes.append(Note(0, duration, InstrumentType.REST, 0))
+                    total += duration
                     continue
 
-                offset = 0
-                if variation_count % 4 == 3:
-                    offset = 5
-                elif variation_count % 4 == 1:
-                    offset = -2
-
-                freq = self._get_frequency(semitones + offset)
+                # Apply transpose
+                final_semitones = semitones + current_transpose
+                freq = self._get_frequency(final_semitones)
+            
+                # Keep in guitar range
                 while freq < 80:
                     freq *= 2
                 while freq > 400:
                     freq /= 2
 
-                velocity = 0.95 if (len(notes) % 4 in [0, 2]) else 0.75
+                # Duration with slight human variation
+                duration = base_rhythm[i] * self.beat_duration * _rng.uniform(0.95, 1.05)
+            
+                # Velocity: accent on beats 1 and 3
+                velocity = 0.95 if (i % 4 in [0, 2]) else 0.75
+                velocity += _rng.uniform(-0.05, 0.05)  # Human variation
+                velocity = max(0.6, min(1.0, velocity))
 
-                notes.append(Note(freq, note_duration, self.lead_instrument, velocity))
-                total += note_duration
+                notes.append(Note(freq, duration, self.lead_instrument, velocity))
+                total += duration
 
             variation_count += 1
 
@@ -302,12 +342,20 @@ class MelodyGenerator:
         total = 0.0
 
         if self.genre["name"] == "Rock":
-            riff_pattern = [0, 0, 3, 0, 5, 3, 0, None]
+            # Bass follows the riff with variations
+            bass_patterns = [
+                [0, 0, 3, 0, 5, 3, 0, None],
+                [0, 0, 0, 3, 5, 5, 3, 0],
+                [0, 0, 5, 5, 3, 3, 0, 0],
+                [0, 3, 5, 3, 0, 5, 3, 0],
+            ]
+    
+            bass_pattern = _rng.choice(bass_patterns)
             note_duration = self.beat_duration * 0.5
             beat_count = 0
 
             while total < target_duration:
-                for semitones in riff_pattern:
+                for semitones in bass_pattern:
                     if total >= target_duration:
                         break
                     if semitones is None or beat_count % 2 != 0:
