@@ -3,7 +3,7 @@ Music Generator - Core package for algorithmic music generation.
 """
 
 __version__ = "1.0.0"
-__author__ = "Your Name"
+__author__ = "Maksim Khmelkov"
 
 from generator.exceptions import (
     MusicException,
@@ -13,10 +13,23 @@ from generator.exceptions import (
     Mp3EncodingException
 )
 
+from generator.presets import (
+    InstrumentType,
+    GENRES,
+    get_available_genres,
+    get_genre,
+    display_genres
+)
+
 __all__ = [
     "MusicException",
     "InvalidGenreException",
     "AudioGenerationException",
     "FileWriteException",
-    "Mp3EncodingException"
+    "Mp3EncodingException",
+    "InstrumentType",
+    "GENRES",
+    "get_available_genres",
+    "get_genre",
+    "display_genres"
 ]
