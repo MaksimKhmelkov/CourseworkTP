@@ -4,15 +4,19 @@ Runs all test modules to verify the complete pipeline.
 """
 
 import sys
+import os
 
-# Import test functions from our test modules
-from test_exceptions import test_exceptions
-from test_presets import test_presets
-from test_instruments import test_instruments
-from test_melody import test_melody
-from test_renderer import test_renderer
-from test_encoder import test_encoder
-from test_main import test_validator
+# Ensure project root is in path
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+
+# Import test functions from tests/ package
+from tests.test_exceptions import test_exceptions
+from tests.test_presets import test_presets
+from tests.test_instruments import test_instruments
+from tests.test_melody import test_melody
+from tests.test_renderer import test_renderer
+from tests.test_encoder import test_encoder
+from tests.test_main import test_validator
 
 
 def run_all_tests():
@@ -21,7 +25,6 @@ def run_all_tests():
     print("RUNNING ALL TESTS FOR MUSIC GENERATOR")
     print("=" * 60)
     
-    # List of tests and their corresponding Lab connection
     tests = [
         ("Exceptions Hierarchy (Lab 5)", test_exceptions),
         ("Genre Presets (Lab 1)", test_presets),

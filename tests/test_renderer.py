@@ -2,7 +2,9 @@
 Test script for audio renderer and WAV export (Issue #6).
 """
 
+import sys
 import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from generator.presets import get_genre
 from generator.melody import MelodyGenerator
 from generator.renderer import AudioRenderer

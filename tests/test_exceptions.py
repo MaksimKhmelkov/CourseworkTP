@@ -1,7 +1,9 @@
 """
 Test script for custom exceptions (Issue #2).
 """
-
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from generator.exceptions import (
     MusicException,
     InvalidGenreException,

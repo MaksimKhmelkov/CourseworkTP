@@ -1,7 +1,9 @@
 """
 Test script for console interface and input validation (Issue #8, Lab 2 connection).
 """
-
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from generator.presets import get_available_genres
 from main import InputValidator
 
