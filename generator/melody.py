@@ -50,6 +50,19 @@ class MelodyGenerator:
         self.octave_range = genre["octave_range"]
         self.complexity = genre["complexity"]
 
+        all_progressions = [
+        [0, 9, 2, 7],
+        [0, 8, 3, 7],
+        [0, 5, 7, 3],
+        [0, 10, 5, 7],
+        [0, 3, 7, 10],
+        [0, 7, 5, 3],
+        ]
+        self.lofi_prog1 = random.choice(all_progressions)
+        self.lofi_prog2 = random.choice(all_progressions)
+        while self.lofi_prog2 == self.lofi_prog1:
+            self.lofi_prog2 = random.choice(all_progressions)
+
     def _get_frequency(self, semitones: int) -> float:
         return self.base_freq * (2 ** (semitones / 12))
 
@@ -128,57 +141,129 @@ class MelodyGenerator:
         return notes
 
     def _generate_melodic_lead(self, target_duration: float) -> List[Note]:
-        """Calm/Lo-Fi: structured melodic lead."""
+        """Calm/Lo-Fi: structured melodic lead with real variation."""
         notes = []
         current_semitones = 0
         total = 0.0
 
         if self.genre["name"] == "Lo-Fi":
-            # Lo-Fi: chord stabs with arpeggios
-            # Progression: i - VI - III - VII (in minor)
-            chord_progression = [0, 8, 3, 10]
-            chord_duration = self.beat_duration * 4  # 1 bar per chord
-
-            chord_idx = 0
+            # === LO-FI: multiple progressions, varied rhythm, phrase structure ===
+        
+            # Pick 2 progressions to alternate between (adds variety)
+            progressions = [
+            [0, 9, 2, 7],       # I - vi - ii - V
+            [0, 8, 3, 7],       # i - VI - III - V
+            [0, 5, 7, 3],       # i - iv - v - III
+            [0, 10, 5, 7],      # i - VII - iv - v
+            [0, 3, 7, 10],      # i - III - V - VII (ascending)
+            [0, 7, 5, 3],       # i - V - iv - III (descending)
+            ]
+            prog1 = self.lofi_prog1
+            prog2 = self.lofi_prog2
+        
+            # Rhythm patterns: how many notes per bar (not always 4!)
+            rhythm_patterns = [
+                [1, 1, 1, 1],       # quarter notes
+                [2, 1, 1],          # half + quarters
+                [1, 1, 2],          # quarters + half
+                [3, 1],             # dotted half + quarter
+                [1, 2, 1],          # syncopation
+                [2, 2],             # half notes
+                [1, 1, 1, 0.5, 0.5],  # with pickup
+            ]
+        
+            # Chord intervals (major 7th for jazzy feel)
+            chord_intervals = [0, 4, 7, 11]
+        
+            bar_count = 0
             while total < target_duration:
-                chord_root = chord_progression[chord_idx % len(chord_progression)]
-
-                # Play 4 arpeggio notes per bar (quarter notes)
-                # Chord tones: root, minor 3rd, 5th, 7th (adds "jazzy" feel)
-                chord_intervals = [0, 3, 7, 10]  # minor 7th chord
-
-                for i in range(4):
+                # Alternate between two progressions every 2 bars
+                if bar_count % 4 < 2:
+                    chord_progression = prog1
+                else:
+                    chord_progression = prog2
+            
+                chord_root = chord_progression[bar_count % 4]
+            
+                # Pick a random rhythm for this bar
+                rhythm = random.choice(rhythm_patterns)
+            
+                # Pick arpeggio direction
+                if random.random() < 0.3:
+                    # Ascending
+                    order = [0, 1, 2, 3]
+                elif random.random() < 0.3:
+                    # Descending
+                    order = [3, 2, 1, 0]
+                else:
+                    # Random
+                    order = [0, 1, 2, 3]
+                    random.shuffle(order)
+            
+                # Generate notes for this bar
+                for beat_idx, beat_len in enumerate(rhythm):
                     if total >= target_duration:
                         break
-
-                semitones = chord_root + chord_intervals[i]
-                # Add octave variation for interest
-                if i == 3:
-                    semitones += 12
-
-                # Keep in pleasant range (220-880 Hz for Rhodes)
-                freq = self._get_frequency(semitones)
-                while freq < 220:
-                    freq *= 2
-                while freq > 880:
-                    freq /= 2
-
-                # Soft, human velocity
-                velocity = random.uniform(0.55, 0.85)
-                # Slight duration variation (humanize)
-                duration = self.beat_duration * random.uniform(0.85, 0.95)
-
-                notes.append(Note(freq, duration, self.lead_instrument, velocity))
-                total += self.beat_duration
-
-            # Small gap between chords (breathing room)
+                
+                    # Pick chord tone (cycle through order)
+                    tone_idx = order[beat_idx % len(order)]
+                    semitones = chord_root + chord_intervals[tone_idx]
+                
+                    # Occasional octave jump
+                    if random.random() < 0.15:
+                        semitones += 12
+                    elif random.random() < 0.1:
+                        semitones -= 12
+                
+                    freq = self._get_frequency(semitones)
+                    while freq < 200:
+                        freq *= 2
+                    while freq > 900:
+                        freq /= 2
+                
+                # Velocity with human variation
+                    base_velocity = 0.65
+                    if beat_idx == 0:
+                        base_velocity += 0.15  # accent on downbeat
+                    velocity = base_velocity + random.uniform(-0.1, 0.1)
+                    velocity = max(0.4, min(0.9, velocity))
+                
+                    # Duration with swing feel
+                    swing_offset = 0.0
+                    if beat_idx % 2 == 1:
+                        swing_offset = self.beat_duration * 0.1  # delay off-beats
+                
+                    duration = self.beat_duration * beat_len * random.uniform(0.85, 0.95)
+                
+                    # Sometimes add a passing tone (non-chord tone) for movement
+                    if random.random() < 0.2 and beat_idx > 0:
+                        semitones += random.choice([-1, 1])
+                        freq = self._get_frequency(semitones)
+                
+                    notes.append(Note(freq, duration, self.lead_instrument, velocity))
+                    total += duration + swing_offset
+            
+                # Add a rest between phrases (every 4 bars)
+                if bar_count % 4 == 3 and total < target_duration - self.beat_duration:
+                    rest_len = self.beat_duration * random.uniform(1.0, 2.0)
+                    notes.append(Note(0, rest_len, InstrumentType.REST, 0))
+                    total += rest_len
+            
+                bar_count += 1
+        
+            # === Outro: resolve to tonic with long note ===
             if total < target_duration:
-                notes.append(Note(0, self.beat_duration * 0.5, InstrumentType.REST, 0))
-                total += self.beat_duration * 0.5
-
-            chord_idx += 1
+                final_freq = self._get_frequency(0)
+                while final_freq < 200:
+                    final_freq *= 2
+                notes.append(Note(final_freq, self.beat_duration * 3, self.lead_instrument, 0.7))
+                total += self.beat_duration * 3
+            
         else:
-        # Calm: stepwise motion with long notes
+            # === CALM: stepwise motion with breathing ===
+            phrase_length = random.randint(3, 6)  # vary phrase length
+            notes_in_phrase = 0
+        
             while total < target_duration:
                 current_semitones = self._next_scale_semitone(current_semitones)
                 if current_semitones > 24:
@@ -190,17 +275,28 @@ class MelodyGenerator:
                 if duration == 0.0:
                     notes.append(Note(0, self.beat_duration * 0.5, InstrumentType.REST, 0))
                     total += self.beat_duration * 0.5
+                    notes_in_phrase = 0
                     continue
 
                 freq = self._get_frequency(current_semitones)
-                velocity = random.uniform(0.4, 0.7)  # Quieter for calm
+                velocity = random.uniform(0.4, 0.7)
                 notes.append(Note(freq, duration, self.lead_instrument, velocity))
                 total += duration
+                notes_in_phrase += 1
+            
+                # Add a longer rest at end of phrase
+                if notes_in_phrase >= phrase_length:
+                    if total < target_duration - self.beat_duration * 2:
+                        rest_len = self.beat_duration * random.uniform(1.5, 3.0)
+                        notes.append(Note(0, rest_len, InstrumentType.REST, 0))
+                        total += rest_len
+                    notes_in_phrase = 0
+                    phrase_length = random.randint(3, 6)
 
         return notes
 
     def generate_bass(self, target_duration: float) -> List[Note]:
-        """Bass follows the riff root notes."""
+        """Bass follows the chord progression."""
         notes = []
         total = 0.0
 
@@ -227,7 +323,52 @@ class MelodyGenerator:
                     notes.append(Note(freq, note_duration * 2, self.bass_instrument, 0.8))
                     total += note_duration * 2
                     beat_count += 1
+
+        elif self.genre["name"] == "Lo-Fi":
+            # Bass follows same progressions as lead
+            progressions = [
+                [0, 9, 2, 7],
+                [0, 8, 3, 7],
+                [0, 5, 7, 3],
+                [0, 10, 5, 7],
+                [0, 3, 7, 10],
+                [0, 7, 5, 3],
+            ]
+            prog1 = self.lofi_prog1
+            prog2 = self.lofi_prog2
+        
+            bar_count = 0
+            while total < target_duration:
+                if bar_count % 4 < 2:
+                    chord_progression = prog1
+                else:
+                    chord_progression = prog2
+            
+                chord_root = chord_progression[bar_count % 4]
+            
+                # Bass: root on beat 1, fifth on beat 3
+                freq_root = self._get_frequency(chord_root - 12)
+                while freq_root < 40:
+                    freq_root *= 2
+                while freq_root > 120:
+                    freq_root /= 2
+            
+                notes.append(Note(freq_root, self.beat_duration * 2, self.bass_instrument, 0.7))
+                total += self.beat_duration * 2
+            
+                if total < target_duration:
+                    freq_fifth = self._get_frequency(chord_root + 7 - 12)
+                    while freq_fifth < 40:
+                        freq_fifth *= 2
+                    while freq_fifth > 120:
+                        freq_fifth /= 2
+                
+                    notes.append(Note(freq_fifth, self.beat_duration * 2, self.bass_instrument, 0.6))
+                    total += self.beat_duration * 2
+            
+                bar_count += 1
         else:
+            # Calm: simple root progression
             progression = [0, 5, 7, 0]
             step_idx = 0
             while total < target_duration:

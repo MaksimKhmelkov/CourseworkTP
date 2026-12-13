@@ -55,7 +55,7 @@ GENRES: Dict[str, Dict] = {
     },
     "lofi": {
         "name": "Lo-Fi",
-        "bpm": 75,
+        "bpm": 70,
         "base_freq": 146.83,
         "scale": "minor",
         "lead": InstrumentType.RHODES,

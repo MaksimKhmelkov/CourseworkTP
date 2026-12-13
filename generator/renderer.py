@@ -38,15 +38,15 @@ class AudioRenderer:
             InstrumentType.TRIANGLE: 0.55,
             InstrumentType.PAD: 0.35,
             InstrumentType.AMBIENT_PAD: 0.3,
-            InstrumentType.RHODES: 0.7,
-            InstrumentType.BASS: 0.35,
+            InstrumentType.RHODES: 0.5,       # ← было 0.7, стало тише
+            InstrumentType.BASS: 0.45,        # ← было 0.35, стало громче (поддерживает)
             InstrumentType.SAW: 0.4,
             InstrumentType.GUITAR: 0.9,
-            InstrumentType.KICK: 0.4,
-            InstrumentType.SNARE: 0.4,
-            InstrumentType.Hihat: 0.15,
+            InstrumentType.KICK: 0.55,        # ← было 0.4, стало громче (ритм слышен)
+            InstrumentType.SNARE: 0.45,
+            InstrumentType.Hihat: 0.2,
             InstrumentType.REST: 0.0,
-            InstrumentType.VINYL: 0.06,
+            InstrumentType.VINYL: 0.05,       # ← было 0.06, стало ещё тише
         }
 
     def render_note(self, note: Note) -> np.ndarray:

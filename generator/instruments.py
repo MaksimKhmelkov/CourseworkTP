@@ -316,9 +316,8 @@ class AmbientPadInstrument(Instrument):
 
 class RhodesInstrument(Instrument):
     """
-    Lo-Fi Rhodes electric piano.
-    Features: wow & flutter (pitch wobble), tape saturation,
-    bell-like attack, warm lowpass.
+    Lo-Fi Rhodes electric piano - warm, mellow, no harsh attack.
+    Gentle pitch drift (not siren-like), soft bell, tape warmth.
     """
 
     def generate(self, duration_sec: float, frequency: float) -> np.ndarray:
@@ -330,58 +329,49 @@ class RhodesInstrument(Instrument):
         num_samples = int(SAMPLE_RATE * duration_sec)
         t = np.linspace(0, duration_sec, num_samples, endpoint=False)
 
-        # 1. WOW & FLUTTER: slow pitch wobble (like tape/vinyl)
-        # Wow: slow (~0.5 Hz), larger depth
-        # Flutter: faster (~7 Hz), smaller depth
-        wow_freq = 0.5
-        wow_depth = 0.004  # 0.4% pitch variation
-        flutter_freq = 7.0
-        flutter_depth = 0.001  # 0.1% pitch variation
+        # 1. GENTLE PITCH DRIFT (not wow/flutter)
+        # Use random walk instead of sine — sounds like tape, not siren
+        drift_noise = np.random.normal(0, 1, num_samples).astype(np.float32)
+        # Smooth the noise (low-pass) to get slow drift
+        kernel = np.ones(2000) / 2000
+        drift_smooth = np.convolve(drift_noise, kernel, mode='same')
+        # Normalize drift to small range (±0.1% — barely noticeable)
+        drift_smooth = drift_smooth / (np.max(np.abs(drift_smooth)) + 1e-9) * 0.001
+        pitch_modulation = 1.0 + drift_smooth
 
-        pitch_modulation = (
-            1.0
-            + wow_depth * np.sin(2 * np.pi * wow_freq * t)
-            + flutter_depth * np.sin(2 * np.pi * flutter_freq * t)
-        )
-
-        # Apply pitch modulation by integrating frequency
         modulated_freq = frequency * pitch_modulation
         phase = 2 * np.pi * np.cumsum(modulated_freq) / SAMPLE_RATE
 
-        # 2. RHODES HARMONIC STRUCTURE
-        # Rhodes has: fundamental + strong 2nd + weak higher harmonics
-        # Plus a "bell" component at ~4x frequency (metallic tine sound)
+        # 2. RHODES HARMONICS — warm, not metallic
         samples = (
             1.0 * np.sin(phase)
-            + 0.4 * np.sin(2 * phase)
-            + 0.15 * np.sin(3 * phase)
-            + 0.08 * np.sin(4 * phase)
-            + 0.05 * np.sin(6 * phase)
+            + 0.35 * np.sin(2 * phase)
+            + 0.12 * np.sin(3 * phase)
+            + 0.05 * np.sin(4 * phase)
         )
 
-        # 3. BELL ATTACK — metallic "ding" at the start (first 80ms)
-        bell_len = int(0.08 * SAMPLE_RATE)
-        if bell_len > 0 and bell_len < num_samples:
-            bell_freq = frequency * 4.2  # Slightly inharmonic (characteristic of Rhodes)
-            bell = np.sin(2 * np.pi * bell_freq * t[:bell_len])
-            bell *= np.exp(-40 * t[:bell_len])  # Fast decay
-            samples[:bell_len] += 0.25 * bell
+        # 3. NO BELL ATTACK — that was the "station sound"
+        # Instead: soft hammer noise at the start (very quiet)
+        hammer_len = int(0.01 * SAMPLE_RATE)
+        if hammer_len > 0 and hammer_len < num_samples:
+            hammer = np.random.uniform(-0.05, 0.05, hammer_len).astype(np.float32)
+            hammer *= np.linspace(1, 0, hammer_len)
+            samples[:hammer_len] += hammer
 
-        # 4. ADSR — soft attack, long sustain, slow release
+        # 4. SOFT ADSR — slow attack, long sustain, gentle release
         samples *= adsr_envelope(
             num_samples, SAMPLE_RATE,
-            attack=0.02,
-            decay=0.4,
-            sustain=0.5,
-            release=0.6
+            attack=0.04,
+            decay=0.5,
+            sustain=0.45,
+            release=0.7
         )
 
-        # 5. TAPE SATURATION — soft distortion (tanh with low gain)
-        # This adds warmth and "vintage" feel
-        samples = np.tanh(samples * 1.3)
+        # 5. TAPE SATURATION — very mild
+        samples = np.tanh(samples * 1.1)
 
-        # 6. WARM LOWPASS — remove digital harshness
-        samples = apply_lowpass(samples, cutoff_ratio=0.55)
+        # 6. WARM LOWPASS — cut harshness
+        samples = apply_lowpass(samples, cutoff_ratio=0.45)
 
         # 7. Normalize
         max_amp = np.max(np.abs(samples))
@@ -389,7 +379,6 @@ class RhodesInstrument(Instrument):
             samples = samples / max_amp
 
         return samples.astype(np.float32)
-
 
 class VinylCrackleInstrument(Instrument):
     """
