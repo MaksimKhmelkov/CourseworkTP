@@ -21,6 +21,21 @@ from generator.presets import (
     display_genres
 )
 
+from generator.instruments import (
+    Instrument,
+    SineInstrument,
+    KickInstrument,
+    SAMPLE_RATE
+)
+
+from generator.melody import (
+    Note,
+    MelodyGenerator
+)
+
+from generator.renderer import AudioRenderer
+from generator.encoder import Mp3Encoder
+
 __all__ = [
     "MusicException",
     "InvalidGenreException",
@@ -31,5 +46,13 @@ __all__ = [
     "GENRES",
     "get_available_genres",
     "get_genre",
-    "display_genres"
+    "display_genres",
+    "Instrument",
+    "SineInstrument",
+    "KickInstrument",
+    "SAMPLE_RATE",
+    "Note",
+    "MelodyGenerator",
+    "AudioRenderer",
+    "Mp3Encoder"
 ]
