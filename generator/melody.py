@@ -5,7 +5,8 @@ Melody generation with genre-specific strategies.
 import random
 from typing import List, Dict, Tuple
 from generator.presets import InstrumentType
-
+# Use SystemRandom for guaranteed different melodies
+_rng = random.SystemRandom()
 
 class Note:
     def __init__(self, frequency: float, duration_sec: float,
@@ -58,18 +59,18 @@ class MelodyGenerator:
         [0, 3, 7, 10],
         [0, 7, 5, 3],
         ]
-        self.lofi_prog1 = random.choice(all_progressions)
-        self.lofi_prog2 = random.choice(all_progressions)
+        self.lofi_prog1 = _rng.choice(all_progressions)
+        self.lofi_prog2 = _rng.choice(all_progressions)
         while self.lofi_prog2 == self.lofi_prog1:
-            self.lofi_prog2 = random.choice(all_progressions)
+            self.lofi_prog2 = _rng.choice(all_progressions)
 
     def _get_frequency(self, semitones: int) -> float:
         return self.base_freq * (2 ** (semitones / 12))
 
     def _next_scale_semitone(self, current: int) -> int:
         """Stepwise motion with occasional jumps."""
-        if random.random() < self.step_probability:
-            direction = random.choice([-1, 1])
+        if _rng.random() < self.step_probability:
+            direction = _rng.choice([-1, 1])
             octave = current // 12
             in_octave = current % 12
             try:
@@ -83,13 +84,13 @@ class MelodyGenerator:
                 octave -= 1
             return self.scale_intervals[new_idx] + octave * 12
         else:
-            interval = random.choice(self.scale_intervals)
-            octave = random.randint(0, self.octave_range)
+            interval = _rng.choice(self.scale_intervals)
+            octave = _rng.randint(0, self.octave_range)
             return interval + octave * 12
 
     def _random_duration(self) -> float:
-        base = random.uniform(*self.note_duration_range)
-        if random.random() < 0.15:
+        base = _rng.uniform(*self.note_duration_range)
+        if _rng.random() < 0.15:
             return 0.0
         return base * self.beat_duration
 
@@ -186,19 +187,19 @@ class MelodyGenerator:
                 chord_root = chord_progression[bar_count % 4]
             
                 # Pick a random rhythm for this bar
-                rhythm = random.choice(rhythm_patterns)
+                rhythm = _rng.choice(rhythm_patterns)
             
                 # Pick arpeggio direction
-                if random.random() < 0.3:
+                if _rng.random() < 0.3:
                     # Ascending
                     order = [0, 1, 2, 3]
-                elif random.random() < 0.3:
+                elif _rng.random() < 0.3:
                     # Descending
                     order = [3, 2, 1, 0]
                 else:
                     # Random
                     order = [0, 1, 2, 3]
-                    random.shuffle(order)
+                    _rng.shuffle(order)
             
                 # Generate notes for this bar
                 for beat_idx, beat_len in enumerate(rhythm):
@@ -210,9 +211,9 @@ class MelodyGenerator:
                     semitones = chord_root + chord_intervals[tone_idx]
                 
                     # Occasional octave jump
-                    if random.random() < 0.15:
+                    if _rng.random() < 0.15:
                         semitones += 12
-                    elif random.random() < 0.1:
+                    elif _rng.random() < 0.1:
                         semitones -= 12
                 
                     freq = self._get_frequency(semitones)
@@ -225,7 +226,7 @@ class MelodyGenerator:
                     base_velocity = 0.65
                     if beat_idx == 0:
                         base_velocity += 0.15  # accent on downbeat
-                    velocity = base_velocity + random.uniform(-0.1, 0.1)
+                    velocity = base_velocity + _rng.uniform(-0.1, 0.1)
                     velocity = max(0.4, min(0.9, velocity))
                 
                     # Duration with swing feel
@@ -233,11 +234,11 @@ class MelodyGenerator:
                     if beat_idx % 2 == 1:
                         swing_offset = self.beat_duration * 0.1  # delay off-beats
                 
-                    duration = self.beat_duration * beat_len * random.uniform(0.85, 0.95)
+                    duration = self.beat_duration * beat_len * _rng.uniform(0.85, 0.95)
                 
                     # Sometimes add a passing tone (non-chord tone) for movement
-                    if random.random() < 0.2 and beat_idx > 0:
-                        semitones += random.choice([-1, 1])
+                    if _rng.random() < 0.2 and beat_idx > 0:
+                        semitones += _rng.choice([-1, 1])
                         freq = self._get_frequency(semitones)
                 
                     notes.append(Note(freq, duration, self.lead_instrument, velocity))
@@ -245,7 +246,7 @@ class MelodyGenerator:
             
                 # Add a rest between phrases (every 4 bars)
                 if bar_count % 4 == 3 and total < target_duration - self.beat_duration:
-                    rest_len = self.beat_duration * random.uniform(1.0, 2.0)
+                    rest_len = self.beat_duration * _rng.uniform(1.0, 2.0)
                     notes.append(Note(0, rest_len, InstrumentType.REST, 0))
                     total += rest_len
             
@@ -261,7 +262,7 @@ class MelodyGenerator:
             
         else:
             # === CALM: stepwise motion with breathing ===
-            phrase_length = random.randint(3, 6)  # vary phrase length
+            phrase_length = _rng.randint(3, 6)  # vary phrase length
             notes_in_phrase = 0
         
             while total < target_duration:
@@ -279,7 +280,7 @@ class MelodyGenerator:
                     continue
 
                 freq = self._get_frequency(current_semitones)
-                velocity = random.uniform(0.4, 0.7)
+                velocity = _rng.uniform(0.4, 0.7)
                 notes.append(Note(freq, duration, self.lead_instrument, velocity))
                 total += duration
                 notes_in_phrase += 1
@@ -287,11 +288,11 @@ class MelodyGenerator:
                 # Add a longer rest at end of phrase
                 if notes_in_phrase >= phrase_length:
                     if total < target_duration - self.beat_duration * 2:
-                        rest_len = self.beat_duration * random.uniform(1.5, 3.0)
+                        rest_len = self.beat_duration * _rng.uniform(1.5, 3.0)
                         notes.append(Note(0, rest_len, InstrumentType.REST, 0))
                         total += rest_len
                     notes_in_phrase = 0
-                    phrase_length = random.randint(3, 6)
+                    phrase_length = _rng.randint(3, 6)
 
         return notes
 
