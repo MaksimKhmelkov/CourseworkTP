@@ -285,3 +285,67 @@ class RestInstrument(Instrument):
         if duration_sec <= 0:
             raise AudioGenerationException("Duration must be positive", "duration_sec", duration_sec)
         return np.zeros(int(SAMPLE_RATE * duration_sec), dtype=np.float32)
+
+class GuitarInstrument(Instrument):
+    """
+    Electric guitar-like sound.
+    Features: pick noise, harmonics, slight distortion, vibrato.
+    """
+
+    def generate(self, duration_sec: float, frequency: float) -> np.ndarray:
+        if duration_sec <= 0:
+            raise AudioGenerationException("Duration must be positive", "duration_sec", duration_sec)
+        if frequency <= 0:
+            raise AudioGenerationException("Frequency must be positive", "frequency", frequency)
+
+        num_samples = int(SAMPLE_RATE * duration_sec)
+        t = np.linspace(0, duration_sec, num_samples, endpoint=False)
+
+        # 1. Fundamental + odd harmonics (like a plucked string)
+        samples = np.zeros(num_samples, dtype=np.float32)
+        for n in range(1, 9):
+            if frequency * n > SAMPLE_RATE / 2:
+                break
+            # Odd harmonics stronger, even weaker
+            amplitude = 1.0 / n if n % 2 == 1 else 0.3 / n
+            samples += amplitude * np.sin(2 * np.pi * frequency * n * t)
+
+        # 2. Pick noise at the very beginning (first 5ms)
+        pick_len = int(0.005 * SAMPLE_RATE)
+        if pick_len > 0 and pick_len < num_samples:
+            noise = np.random.uniform(-0.5, 0.5, pick_len).astype(np.float32)
+            # High-pass the noise
+            noise = noise - apply_lowpass(noise, cutoff_ratio=0.2)
+            samples[:pick_len] += noise * 0.3
+
+        # 3. Light vibrato (pitch wobble) — subtle frequency modulation
+        vibrato_freq = 5.0  # Hz
+        vibrato_depth = 0.003  # very subtle
+        vibrato = np.sin(2 * np.pi * vibrato_freq * t) * vibrato_depth
+        # Apply vibrato by slightly shifting phase
+        phase_shift = np.cumsum(vibrato)
+        samples = np.roll(samples, int(np.mean(phase_shift) * num_samples))
+
+        # 4. Light distortion (soft clipping) — characteristic of electric guitar
+        # This "squares off" the peaks, adding harmonics
+        distortion_amount = 1.5
+        samples = np.tanh(samples * distortion_amount)
+
+        # 5. ADSR envelope — fast attack, medium decay, sustain, release
+        samples *= adsr_envelope(
+            num_samples, SAMPLE_RATE,
+            attack=0.005,   # very fast (pick)
+            decay=0.15,
+            sustain=0.5,
+            release=0.2
+        )
+
+        # 6. Soften high frequencies (guitar amp simulation)
+        samples = apply_lowpass(samples, cutoff_ratio=0.5)
+
+        # Normalize
+        max_amp = np.max(np.abs(samples))
+        if max_amp > 0:
+            samples = samples / max_amp
+
+        return samples.astype(np.float32)

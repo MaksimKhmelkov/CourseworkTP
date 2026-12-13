@@ -14,6 +14,7 @@ class InstrumentType(Enum):
     PAD = "pad"
     BASS = "bass"
     SAW = "saw"
+    GUITAR = "guitar" 
     KICK = "kick"
     SNARE = "snare"
     Hihat = "hihat"
@@ -26,7 +27,7 @@ GENRES: Dict[str, Dict] = {
         "bpm": 120,
         "base_freq": 110.00,          # A2
         "scale": "minor",
-        "lead": InstrumentType.SAW,   # Aggressive lead
+        "lead": InstrumentType.GUITAR,
         "bass": InstrumentType.BASS,  # Deep bass
         "drums": [InstrumentType.KICK, InstrumentType.SNARE, InstrumentType.Hihat],
         "note_duration_range": (0.4, 0.9),

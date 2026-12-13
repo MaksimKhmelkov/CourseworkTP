@@ -14,8 +14,9 @@ from generator.presets import (
 )
 from generator.instruments import (
     Instrument, SineInstrument, TriangleInstrument, PadInstrument,
-    BassInstrument, SawInstrument, KickInstrument, SnareInstrument,
-    HiHatInstrument, RestInstrument, SAMPLE_RATE
+    BassInstrument, SawInstrument, GuitarInstrument,  # ← добавь
+    KickInstrument, SnareInstrument, HiHatInstrument,
+    RestInstrument, SAMPLE_RATE
 )
 from generator.melody import Note, MelodyGenerator
 from generator.renderer import AudioRenderer
