@@ -47,8 +47,8 @@ GUI Mode
 Launch the graphical interface:
    ```bash
    python run_gui.py
-# or
-python main.py --gui
+   # or
+   python main.py --gui
 
 📚 Connection to Laboratory Works
 This coursework integrates the core concepts studied during the semester, adapted for Python:
