@@ -1,90 +1,88 @@
+"""
+Genre presets and configuration for music generation.
+Lab 1 connection: Python containers (dict, list, Enum).
+"""
+
 from enum import Enum
 from typing import Dict, List
 from generator.exceptions import InvalidGenreException
 
 
 class InstrumentType(Enum):
-    """Available instrument types for music generation."""
     SINE = "sine"
+    TRIANGLE = "triangle"
+    PAD = "pad"
+    BASS = "bass"
+    SAW = "saw"
     KICK = "kick"
     SNARE = "snare"
+    Hihat = "hihat"
+    REST = "rest"
+
 
 GENRES: Dict[str, Dict] = {
     "rock": {
         "name": "Rock",
-        "bpm": 130,
-        "base_freq": 110.00,  # A2 note
-        "instruments": [InstrumentType.SINE, InstrumentType.KICK],
+        "bpm": 120,
+        "base_freq": 110.00,          # A2
+        "scale": "minor",
+        "lead": InstrumentType.SAW,   # Aggressive lead
+        "bass": InstrumentType.BASS,  # Deep bass
+        "drums": [InstrumentType.KICK, InstrumentType.SNARE, InstrumentType.Hihat],
+        "note_duration_range": (0.4, 0.9),
+        "step_probability": 0.55,
+        "octave_range": 1,
         "complexity": 0.8,
-        "description": "Fast tempo, minor key, energetic"
+        "description": "Fast tempo, minor key, sawtooth lead, full drum kit"
     },
     "calm": {
         "name": "Calm",
-        "bpm": 70,
-        "base_freq": 261.63,  # C4 note (middle C)
-        "instruments": [InstrumentType.SINE],
+        "bpm": 60,
+        "base_freq": 261.63,          # C4
+        "scale": "major",
+        "lead": InstrumentType.TRIANGLE,  # Soft flute-like
+        "bass": InstrumentType.PAD,       # Warm pad underneath
+        "drums": [],                       # No drums
+        "note_duration_range": (1.0, 2.0),
+        "step_probability": 0.9,
+        "octave_range": 1,
         "complexity": 0.3,
-        "description": "Slow tempo, major key, relaxing"
+        "description": "Slow tempo, major key, soft triangle lead, warm pad, no drums"
     },
     "lofi": {
         "name": "Lo-Fi",
-        "bpm": 85,
-        "base_freq": 146.83,  # D3 note
-        "instruments": [InstrumentType.SINE, InstrumentType.KICK],
+        "bpm": 80,
+        "base_freq": 146.83,          # D3
+        "scale": "minor",
+        "lead": InstrumentType.TRIANGLE,
+        "bass": InstrumentType.BASS,
+        "drums": [InstrumentType.KICK, InstrumentType.Hihat],
+        "note_duration_range": (0.6, 1.2),
+        "step_probability": 0.75,
+        "octave_range": 1,
         "complexity": 0.5,
-        "description": "Medium tempo, chill vibes, nostalgic"
+        "description": "Medium tempo, chill triangle lead, soft bass, kick+hihat"
     }
 }
 
 
 def get_available_genres() -> List[str]:
-    """
-    Returns a list of available genre names.
-    
-    Returns:
-        List of genre keys (e.g., ['rock', 'calm', 'lofi'])
-    """
     return list(GENRES.keys())
 
 
 def get_genre(name: str) -> Dict:
-    """
-    Get genre configuration by name.
-    
-    Args:
-        name: Genre name (case-insensitive)
-        
-    Returns:
-        Dictionary with genre settings
-        
-    Raises:
-        InvalidGenreException: If genre is not found
-    """
     genre_key = name.lower().strip()
-    
     if genre_key not in GENRES:
-        available = get_available_genres()
-        raise InvalidGenreException(genre_key, available)
-    
+        raise InvalidGenreException(genre_key, get_available_genres())
     return GENRES[genre_key]
 
 
 def display_genres() -> str:
-    """
-    Format available genres for display in CLI.
-    
-    Returns:
-        Formatted string with genre information
-    """
     output = "Available genres:\n"
-    output += "-" * 50 + "\n"
-    
+    output += "-" * 60 + "\n"
     for key, genre in GENRES.items():
-        # Получаем названия инструментов
-        instruments = ", ".join([inst.value for inst in genre["instruments"]])
-        # Используем genre["name"] для отображения (Rock, Calm, Lo-Fi)
-        output += f"  {genre['name']:10} | BPM: {genre['bpm']:3} | Instruments: {instruments}\n"
+        drums = ", ".join([d.value for d in genre["drums"]]) if genre["drums"] else "none"
+        output += f"  {genre['name']:10} | BPM: {genre['bpm']:3} | Lead: {genre['lead'].value:8} | Drums: {drums}\n"
         output += f"  {'':10} | {genre['description']}\n"
-        output += "-" * 50 + "\n"
-    
+        output += "-" * 60 + "\n"
     return output

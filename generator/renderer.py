@@ -1,123 +1,149 @@
 """
-Audio renderer: mixes multiple instrument tracks and exports to WAV format.
+Audio renderer: mixes lead, bass, and drums tracks into one waveform.
 """
 
 import numpy as np
 from scipy.io import wavfile
-from typing import List, Dict
-from generator.melody import Note, MelodyGenerator
-from generator.instruments import SineInstrument, KickInstrument, SAMPLE_RATE
+from typing import List, Dict, Tuple
+from generator.melody import Note
+from generator.instruments import (
+    SineInstrument, TriangleInstrument, PadInstrument, BassInstrument,
+    SawInstrument, KickInstrument, SnareInstrument, HiHatInstrument,
+    RestInstrument, SAMPLE_RATE
+)
 from generator.presets import InstrumentType
 from generator.exceptions import FileWriteException, AudioGenerationException
 
 
 class AudioRenderer:
-    """
-    Renders a melody (list of notes) into a single audio waveform
-    and exports it to WAV format.
-    """
-    
     def __init__(self):
-        """Initialize instrument instances."""
         self.instruments = {
             InstrumentType.SINE: SineInstrument(),
-            InstrumentType.KICK: KickInstrument()
+            InstrumentType.TRIANGLE: TriangleInstrument(),
+            InstrumentType.PAD: PadInstrument(),
+            InstrumentType.BASS: BassInstrument(),
+            InstrumentType.SAW: SawInstrument(),
+            InstrumentType.KICK: KickInstrument(),
+            InstrumentType.SNARE: SnareInstrument(),
+            InstrumentType.Hihat: HiHatInstrument(),
+            InstrumentType.REST: RestInstrument(),
         }
-    
+        # Volume levels for mixing
+        self.track_levels = {
+            InstrumentType.SINE: 0.5,
+            InstrumentType.TRIANGLE: 0.55,
+            InstrumentType.PAD: 0.35,
+            InstrumentType.BASS: 0.5,
+            InstrumentType.SAW: 0.4,
+            InstrumentType.KICK: 0.7,
+            InstrumentType.SNARE: 0.45,
+            InstrumentType.Hihat: 0.25,
+            InstrumentType.REST: 0.0,
+        }
+
     def render_note(self, note: Note) -> np.ndarray:
-        """
-        Render a single note into audio samples.
-        
-        Args:
-            note: Note object with frequency, duration, and instrument type.
-            
-        Returns:
-            NumPy array of float32 samples.
-        """
         if note.instrument not in self.instruments:
             raise AudioGenerationException(
-                f"Unknown instrument type: {note.instrument}",
-                "instrument",
-                note.instrument
+                f"Unknown instrument: {note.instrument}", "instrument", note.instrument
             )
-        
-        instrument = self.instruments[note.instrument]
-        return instrument.generate(note.duration_sec, note.frequency)
-    
-    def render_melody(self, melody: List[Note]) -> np.ndarray:
+        inst = self.instruments[note.instrument]
+        samples = inst.generate(note.duration_sec, note.frequency if note.frequency > 0 else 100.0)
+        level = self.track_levels.get(note.instrument, 0.5)
+        return samples * note.velocity * level
+
+    def render_track(self, notes: List[Note]) -> np.ndarray:
+        """Render a sequential track (notes one after another)."""
+        if not notes:
+            return np.zeros(0, dtype=np.float32)
+        rendered = [self.render_note(n) for n in notes]
+        return np.concatenate(rendered)
+
+    def render_drums(self, events: List[Tuple[float, InstrumentType]],
+                     total_duration: float) -> np.ndarray:
+        """Render drum events placed at specific times (polyphonic)."""
+        total_samples = int(total_duration * SAMPLE_RATE)
+        output = np.zeros(total_samples, dtype=np.float32)
+
+        for start_time, inst_type in events:
+            inst = self.instruments.get(inst_type)
+            if inst is None:
+                continue
+            # Drum sounds are short fixed-length
+            duration = 0.15 if inst_type == InstrumentType.Hihat else 0.3
+            samples = inst.generate(duration, 100.0)
+            level = self.track_levels.get(inst_type, 0.5)
+            samples *= level
+
+            start_idx = int(start_time * SAMPLE_RATE)
+            end_idx = min(start_idx + len(samples), total_samples)
+            if start_idx < total_samples:
+                output[start_idx:end_idx] += samples[:end_idx - start_idx]
+
+        return output
+
+    def add_reverb(self, audio: np.ndarray, mix: float = 0.25) -> np.ndarray:
         """
-        Render a complete melody into a single audio waveform.
-        Notes are played sequentially (not mixed).
-        
-        Args:
-            melody: List of Note objects.
-            
-        Returns:
-            NumPy array of float32 samples representing the full melody.
+        Simple reverb: add delayed, attenuated copies.
+        Creates a sense of space.
         """
-        if not melody:
-            raise AudioGenerationException("Melody is empty", "melody", melody)
-        
-        # Render each note
-        rendered_notes = []
-        for note in melody:
-            samples = self.render_note(note)
-            rendered_notes.append(samples)
-        
-        # Concatenate all notes sequentially
-        full_audio = np.concatenate(rendered_notes)
-        
-        # Normalize to prevent clipping (scale to [-1.0, 1.0])
-        max_amplitude = np.max(np.abs(full_audio))
-        if max_amplitude > 0:
-            full_audio = full_audio / max_amplitude * 0.95  # Leave some headroom
-        
-        return full_audio
-    
+        if len(audio) == 0:
+            return audio
+        delay1 = int(0.08 * SAMPLE_RATE)
+        delay2 = int(0.15 * SAMPLE_RATE)
+        wet = np.zeros_like(audio)
+        if delay1 < len(audio):
+            wet[delay1:] += audio[:-delay1] * 0.5
+        if delay2 < len(audio):
+            wet[delay2:] += audio[:-delay2] * 0.3
+        return audio * (1 - mix) + wet * mix
+
+    def render_melody(self, tracks: Dict) -> np.ndarray:
+        """Mix lead + bass + drums into one stereo-ready mono track."""
+        lead = self.render_track(tracks["lead"])
+        bass = self.render_track(tracks["bass"])
+        total_duration = max(
+            sum(n.duration_sec for n in tracks["lead"]),
+            sum(n.duration_sec for n in tracks["bass"])
+        )
+        drums = self.render_drums(tracks["drums"], total_duration)
+
+        # Align lengths
+        max_len = max(len(lead), len(bass), len(drums))
+        def pad(arr):
+            if len(arr) < max_len:
+                return np.concatenate([arr, np.zeros(max_len - len(arr), dtype=np.float32)])
+            return arr[:max_len]
+
+        mixed = pad(lead) + pad(bass) + pad(drums)
+
+        # Soft lowpass to remove harshness
+        # (simple moving average — cheap but effective)
+        kernel = np.ones(3) / 3
+        mixed = np.convolve(mixed, kernel, mode='same')
+
+        # Add reverb for space
+        mixed = self.add_reverb(mixed, mix=0.2)
+
+        # Normalize to 0.75 (not too loud)
+        max_amp = np.max(np.abs(mixed))
+        if max_amp > 0:
+            mixed = mixed / max_amp * 0.75
+
+        return mixed.astype(np.float32)
+
     def save_to_wav(self, audio: np.ndarray, file_path: str) -> None:
-        """
-        Save audio samples to a WAV file.
-        
-        Args:
-            audio: NumPy array of float32 samples.
-            file_path: Output file path (e.g., "output.wav").
-            
-        Raises:
-            FileWriteException: If file cannot be written.
-        """
         try:
-            # Convert float32 [-1.0, 1.0] to int16 [-32768, 32767]
             audio_int16 = (audio * 32767).astype(np.int16)
-            
-            # Write to WAV file
             wavfile.write(file_path, SAMPLE_RATE, audio_int16)
-            
         except Exception as e:
             raise FileWriteException(file_path, str(e))
-    
-    def render_and_save(self, melody: List[Note], output_path: str) -> Dict:
-        """
-        Render melody and save to WAV file.
-        
-        Args:
-            melody: List of Note objects.
-            output_path: Output WAV file path.
-            
-        Returns:
-            Dictionary with rendering statistics.
-        """
-        # Render melody
-        audio = self.render_melody(melody)
-        
-        # Save to WAV
+
+    def render_and_save(self, tracks: Dict, output_path: str) -> Dict:
+        audio = self.render_melody(tracks)
         self.save_to_wav(audio, output_path)
-        
-        # Calculate statistics
-        duration_sec = len(audio) / SAMPLE_RATE
-        
         return {
             "output_file": output_path,
-            "duration_sec": duration_sec,
+            "duration_sec": len(audio) / SAMPLE_RATE,
             "sample_count": len(audio),
             "sample_rate": SAMPLE_RATE
         }

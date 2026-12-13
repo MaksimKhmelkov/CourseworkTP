@@ -85,7 +85,7 @@ class InputValidator:
 def display_welcome():
     """Display welcome message and project info."""
     print("=" * 60)
-    print("🎵 MUSIC GENERATOR")
+    print(" MUSIC GENERATOR")
     print("=" * 60)
     print("Algorithmic music generation service")
     print("Coursework for 'Programming Technologies' discipline")
@@ -105,94 +105,51 @@ def display_menu():
 def generate_music():
     """Main music generation workflow."""
     print("\n--- Music Generation ---\n")
-    
-    # Get available genres
     available_genres = get_available_genres()
-    
-    # Display genres
     print(display_genres())
-    
-    # Get genre input with validation
+
     validator = InputValidator()
-    
     while True:
         genre_input = input("Enter genre name (rock/calm/lofi): ").strip()
-        
         validated_genre = validator.validate_genre(genre_input, available_genres)
-        
         if validated_genre:
             break
-        else:
-            print(f"❌ Invalid input. Please enter one of: {', '.join(available_genres)}")
-            print("   (Only letters allowed, no spaces or special characters)\n")
-    
-    # Get genre configuration
-    try:
-        genre = get_genre(validated_genre)
-    except InvalidGenreException as e:
-        print(f"❌ Error: {e}")
-        return
-    
-    print(f"\n✓ Selected genre: {genre['name']}")
-    print(f"  BPM: {genre['bpm']}")
-    print(f"  Instruments: {', '.join([inst.value for inst in genre['instruments']])}")
-    print()
-    
-    # Get output filename with validation
+        print(f"Invalid input. Available: {', '.join(available_genres)}")
+
+    genre = get_genre(validated_genre)
+    print(f"\nSelected: {genre['name']} | BPM: {genre['bpm']} | "
+          f"Lead: {genre['lead'].value} | Bass: {genre['bass'].value}")
+
     while True:
         filename_input = input("Enter output filename (e.g., my_song.mp3): ").strip()
-        
         if validator.validate_filename(filename_input):
             break
-        else:
-            print("❌ Invalid filename. Use format: name.wav or name.mp3")
-            print("   (Only letters, numbers, hyphens, underscores allowed)\n")
-    
-    # Generate melody
-    print("\n🎼 Generating melody...")
+        print("Invalid filename. Use: name.wav or name.mp3")
+
+    print("\nGenerating melody (lead + bass + drums)...")
     melody_generator = MelodyGenerator(genre)
-    melody = melody_generator.generate_melody(target_duration_sec=20.0)
-    
-    melody_info = melody_generator.get_melody_info(melody)
-    print(f"✓ Generated {melody_info['note_count']} notes")
-    print(f"✓ Duration: {melody_info['total_duration_sec']:.2f} seconds")
-    print()
-    
-    # Render to WAV
-    print("🔊 Rendering audio...")
+    tracks = melody_generator.generate_melody(target_duration_sec=20.0)
+    info = melody_generator.get_melody_info(tracks)
+    print(f"Lead notes: {info['lead_notes']}")
+    print(f"Bass notes: {info['bass_notes']}")
+    print(f"Drum events: {info['drum_events']}")
+    print(f"Duration: {info['total_duration_sec']:.2f} sec")
+
+    print("\nRendering audio with reverb...")
     renderer = AudioRenderer()
-    
     wav_filename = filename_input.replace('.mp3', '.wav')
-    wav_stats = renderer.render_and_save(melody, wav_filename)
-    
-    print(f"✓ Saved WAV: {wav_stats['output_file']}")
-    print(f"  Duration: {wav_stats['duration_sec']:.2f} seconds")
-    print(f"  Samples: {wav_stats['sample_count']}")
-    print()
-    
-    # Encode to MP3 (if requested)
+    stats = renderer.render_and_save(tracks, wav_filename)
+    print(f"WAV saved: {stats['output_file']} ({stats['duration_sec']:.2f}s)")
+
     if filename_input.endswith('.mp3'):
-        print("💿 Encoding to MP3...")
+        print("Encoding to MP3...")
         encoder = Mp3Encoder(sample_rate=44100, channels=1, bitrate=192)
-        
-        try:
-            encoder.encode_wav_to_mp3(wav_filename, filename_input)
-            mp3_size = os.path.getsize(filename_input)
-            print(f"✓ Saved MP3: {filename_input}")
-            print(f"  Size: {mp3_size / 1024:.1f} KB")
-            
-            # Clean up WAV file
-            os.remove(wav_filename)
-            print(f"✓ Removed temporary WAV file")
-            
-        except Mp3EncodingException as e:
-            print(f"❌ MP3 encoding error: {e}")
-            print(f"   WAV file is still available: {wav_filename}")
-            return
-    
-    print(f"\n✅ Music generation complete!")
-    print(f"📁 File saved: {os.path.abspath(filename_input)}")
-    print()
+        encoder.encode_wav_to_mp3(wav_filename, filename_input)
+        mp3_size = os.path.getsize(filename_input)
+        print(f"MP3 saved: {filename_input} ({mp3_size / 1024:.1f} KB)")
+        os.remove(wav_filename)
+
+    print(f"\n Done! File: {os.path.abspath(filename_input)}\n")
 
 
 def main():
@@ -208,20 +165,20 @@ def main():
             try:
                 generate_music()
             except MusicException as e:
-                print(f"\n❌ Music generation error: {e}")
+                print(f"\nMusic generation error: {e}")
             except Exception as e:
-                print(f"\n❌ Unexpected error: {e}")
+                print(f"\nUnexpected error: {e}")
                 print("   Please try again or contact support.")
         
         elif choice == '2':
             print("\n" + display_genres())
         
         elif choice == '3':
-            print("\n👋 Goodbye! Thank you for using Music Generator.")
+            print("\nGoodbye! Thank you for using Music Generator.")
             sys.exit(0)
         
         else:
-            print("\n❌ Invalid option. Please enter 1, 2, or 3.\n")
+            print("\nInvalid option. Please enter 1, 2, or 3.\n")
 
 
 if __name__ == "__main__":

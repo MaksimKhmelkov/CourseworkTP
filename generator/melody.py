@@ -1,187 +1,180 @@
 """
-Melody generation algorithm using music theory principles.
-Generates structured melodies with motifs, repetitions, and cadences.
+Melody generation with genre-specific strategies.
+Generates multi-track music: lead melody, bass line, and drum pattern.
 """
 
 import random
-import numpy as np
-from typing import List, Tuple, Dict
+from typing import List, Dict, Tuple
 from generator.presets import InstrumentType
 
 
 class Note:
-    """Represents a single musical note with frequency and duration."""
-    
-    def __init__(self, frequency: float, duration_sec: float, instrument: InstrumentType):
+    def __init__(self, frequency: float, duration_sec: float,
+                 instrument: InstrumentType, velocity: float = 0.8):
         self.frequency = frequency
         self.duration_sec = duration_sec
         self.instrument = instrument
-    
+        self.velocity = velocity
+
     def __repr__(self):
-        return f"Note(freq={self.frequency:.2f}Hz, dur={self.duration_sec:.2f}s, inst={self.instrument.value})"
+        return (f"Note(freq={self.frequency:.2f}Hz, dur={self.duration_sec:.2f}s, "
+                f"inst={self.instrument.value}, vel={self.velocity:.2f})")
 
 
 class MelodyGenerator:
     """
-    Generates algorithmic melodies based on genre presets.
-    Uses music theory concepts: scales, motifs, repetitions, cadences.
+    Generates a full musical piece with 3 tracks:
+      - lead (melody)
+      - bass (harmony support)
+      - drums (rhythm)
     """
-    
-    # Semitone intervals for different scales (relative to tonic)
+
     SCALES = {
-        "major": [0, 2, 4, 5, 7, 9, 11, 12],  # Major scale (Calm genre)
-        "minor": [0, 2, 3, 5, 7, 8, 10, 12],  # Natural minor (Rock, Lo-Fi)
+        "major": [0, 2, 4, 5, 7, 9, 11],
+        "minor": [0, 2, 3, 5, 7, 8, 10],
     }
-    
-    # Rhythmic patterns (duration in beats, where 1 beat = 60/BPM seconds)
-    RHYTHMS = [0.5, 0.5, 1.0, 1.0, 1.0, 2.0]  # Mix of eighth and quarter notes
-    
+
     def __init__(self, genre: Dict):
-        """
-        Initialize melody generator with genre settings.
-        
-        Args:
-            genre: Dictionary with genre configuration (from presets.py)
-        """
         self.genre = genre
         self.bpm = genre["bpm"]
         self.base_freq = genre["base_freq"]
-        self.instruments = genre["instruments"]
-        self.complexity = genre["complexity"]
-        
-        # Determine scale based on genre
-        if genre["name"] == "Calm":
-            self.scale_type = "major"
-        else:
-            self.scale_type = "minor"
-        
+        self.scale_type = genre["scale"]
         self.scale_intervals = self.SCALES[self.scale_type]
-        self.beat_duration = 60.0 / self.bpm  # Duration of one beat in seconds
-    
-    def _get_frequency(self, semitones_from_tonic: int) -> float:
-        """
-        Calculate frequency for a note at given semitones from tonic.
-        Formula: f = f0 * 2^(n/12)
-        """
-        return self.base_freq * (2 ** (semitones_from_tonic / 12))
-    
-    def _get_random_note_from_scale(self, octave_range: int = 2) -> float:
-        """
-        Get a random frequency from the current scale within octave range.
-        """
-        # Choose random interval from scale, possibly in different octaves
-        interval = random.choice(self.scale_intervals)
-        octave = random.randint(0, octave_range)
-        semitones = interval + (octave * 12)
-        return self._get_frequency(semitones)
-    
-    def _get_rhythm_duration(self) -> float:
-        """
-        Get a random rhythm duration based on genre complexity.
-        """
-        if self.complexity > 0.6:
-            # More complex rhythms for Rock/Lo-Fi
-            return random.choice([0.25, 0.5, 0.5, 1.0, 1.0])
+        self.beat_duration = 60.0 / self.bpm
+
+        self.lead_instrument = genre["lead"]
+        self.bass_instrument = genre["bass"]
+        self.drums = genre["drums"]
+
+        self.note_duration_range = genre["note_duration_range"]
+        self.step_probability = genre["step_probability"]
+        self.octave_range = genre["octave_range"]
+        self.complexity = genre["complexity"]
+
+    def _get_frequency(self, semitones: int) -> float:
+        return self.base_freq * (2 ** (semitones / 12))
+
+    def _next_scale_semitone(self, current: int) -> int:
+        """Stepwise motion with occasional jumps."""
+        if random.random() < self.step_probability:
+            direction = random.choice([-1, 1])
+            # Find current position in scale
+            octave = current // 12
+            in_octave = current % 12
+            try:
+                idx = self.scale_intervals.index(in_octave)
+            except ValueError:
+                idx = 0
+            new_idx = (idx + direction) % len(self.scale_intervals)
+            if new_idx == 0 and direction == 1:
+                octave += 1
+            elif new_idx == len(self.scale_intervals) - 1 and direction == -1:
+                octave -= 1
+            return self.scale_intervals[new_idx] + octave * 12
         else:
-            # Simpler rhythms for Calm
-            return random.choice([0.5, 1.0, 1.0, 2.0])
-    
-    def generate_motif(self, length: int = 6) -> List[Note]:
+            interval = random.choice(self.scale_intervals)
+            octave = random.randint(0, self.octave_range)
+            return interval + octave * 12
+
+    def _random_duration(self) -> float:
+        base = random.uniform(*self.note_duration_range)
+        # Occasionally add a rest for breathing
+        if random.random() < 0.15:
+            return 0.0
+        return base * self.beat_duration
+
+    def generate_lead(self, target_duration: float) -> List[Note]:
+        """Generate lead melody."""
+        notes = []
+        current_semitones = 0
+        total = 0.0
+
+        while total < target_duration:
+            current_semitones = self._next_scale_semitone(current_semitones)
+            # Keep within reasonable range (avoid whistle)
+            if current_semitones > 24:
+                current_semitones -= 12
+            if current_semitones < -12:
+                current_semitones += 12
+
+            duration = self._random_duration()
+            if duration == 0.0:
+                # Rest
+                notes.append(Note(0, self.beat_duration * 0.5, InstrumentType.REST, 0))
+                total += self.beat_duration * 0.5
+                continue
+
+            freq = self._get_frequency(current_semitones)
+            velocity = random.uniform(0.5, 0.9)
+            notes.append(Note(freq, duration, self.lead_instrument, velocity))
+            total += duration
+
+        return notes
+
+    def generate_bass(self, target_duration: float) -> List[Note]:
+        """Generate bass line: root notes on each beat."""
+        notes = []
+        total = 0.0
+        # Simple progression: tonic -> subdominant -> dominant -> tonic
+        progression = [0, 5, 7, 0]
+        step_idx = 0
+
+        while total < target_duration:
+            semitones = progression[step_idx % len(progression)] - 12  # One octave down
+            freq = self._get_frequency(semitones)
+            duration = self.beat_duration * 2  # Half notes
+            notes.append(Note(freq, duration, self.bass_instrument, 0.7))
+            total += duration
+            step_idx += 1
+
+        return notes
+
+    def generate_drums(self, target_duration: float) -> List[Tuple[float, InstrumentType]]:
         """
-        Generate a short musical motif (4-8 notes).
-        This is the core "idea" of the melody.
+        Generate drum pattern as list of (start_time, instrument) events.
         """
-        motif = []
-        for _ in range(length):
-            freq = self._get_random_note_from_scale()
-            duration = self._get_rhythm_duration() * self.beat_duration
-            instrument = random.choice(self.instruments)
-            motif.append(Note(freq, duration, instrument))
-        return motif
-    
-    def transpose_motif(self, motif: List[Note], semitones: int) -> List[Note]:
+        events = []
+        total = 0.0
+        beat = self.beat_duration
+
+        while total < target_duration:
+            # Kick on beat 1 and 3
+            if InstrumentType.KICK in self.drums:
+                events.append((total, InstrumentType.KICK))
+                if beat * 2 < target_duration - total:
+                    events.append((total + beat * 2, InstrumentType.KICK))
+
+            # Snare on beat 2 and 4
+            if InstrumentType.SNARE in self.drums:
+                events.append((total + beat, InstrumentType.SNARE))
+                events.append((total + beat * 3, InstrumentType.SNARE))
+
+            # Hi-hat on every half beat
+            if InstrumentType.Hihat in self.drums:
+                for i in range(4):
+                    events.append((total + beat * i * 0.5, InstrumentType.Hihat))
+
+            total += beat * 4  # One bar (4/4)
+
+        return events
+
+    def generate_melody(self, target_duration_sec: float = 20.0) -> Dict[str, list]:
         """
-        Transpose a motif up or down by given semitones.
+        Returns a dict with three tracks:
+          { 'lead': [Note...], 'bass': [Note...], 'drums': [(time, inst)...] }
         """
-        transposed = []
-        for note in motif:
-            # Calculate new frequency
-            new_freq = note.frequency * (2 ** (semitones / 12))
-            transposed.append(Note(new_freq, note.duration_sec, note.instrument))
-        return transposed
-    
-    def generate_cadence(self) -> List[Note]:
-        """
-        Generate a cadence (ending phrase) that resolves to the tonic.
-        Simple cadence: dominant (5th) -> tonic
-        """
-        cadence = []
-        
-        # Dominant note (7 semitones above tonic)
-        dominant_freq = self._get_frequency(7)
-        cadence.append(Note(dominant_freq, self.beat_duration * 1.5, self.instruments[0]))
-        
-        # Tonic note (resolution)
-        tonic_freq = self.base_freq
-        cadence.append(Note(tonic_freq, self.beat_duration * 2.0, self.instruments[0]))
-        
-        return cadence
-    
-    def generate_melody(self, target_duration_sec: float = 20.0) -> List[Note]:
-        """
-        Generate a complete melody with structure:
-        - Motif
-        - Repetition with variation
-        - Cadence (ending)
-        
-        Args:
-            target_duration_sec: Target duration of the melody in seconds.
-            
-        Returns:
-            List of Note objects forming the complete melody.
-        """
-        melody = []
-        current_duration = 0.0
-        
-        # Generate initial motif
-        motif = self.generate_motif(length=6)
-        
-        # Calculate motif duration
-        motif_duration = sum(note.duration_sec for note in motif)
-        
-        # Add motif and its variations until we reach target duration
-        while current_duration < target_duration_sec - 3.0:  # Leave room for cadence
-            # Add motif (possibly transposed)
-            if random.random() < 0.3:
-                # 30% chance to transpose up by 5 semitones (perfect fourth)
-                variation = self.transpose_motif(motif, 5)
-            elif random.random() < 0.5:
-                # 50% chance to transpose down by 7 semitones (perfect fifth)
-                variation = self.transpose_motif(motif, -7)
-            else:
-                # Keep original motif
-                variation = motif
-            
-            melody.extend(variation)
-            current_duration += motif_duration
-        
-        # Add cadence at the end
-        cadence = self.generate_cadence()
-        melody.extend(cadence)
-        
-        return melody
-    
-    def get_melody_info(self, melody: List[Note]) -> Dict:
-        """
-        Get information about the generated melody.
-        """
-        total_duration = sum(note.duration_sec for note in melody)
-        note_count = len(melody)
-        
+        lead = self.generate_lead(target_duration_sec)
+        bass = self.generate_bass(target_duration_sec)
+        drums = self.generate_drums(target_duration_sec)
+        return {"lead": lead, "bass": bass, "drums": drums}
+
+    def get_melody_info(self, tracks: Dict) -> Dict:
+        lead_dur = sum(n.duration_sec for n in tracks["lead"])
         return {
-            "total_duration_sec": total_duration,
-            "note_count": note_count,
+            "total_duration_sec": lead_dur,
+            "lead_notes": len(tracks["lead"]),
+            "bass_notes": len(tracks["bass"]),
+            "drum_events": len(tracks["drums"]),
             "scale": self.scale_type,
-            "bpm": self.bpm,
-            "base_frequency": self.base_freq
+            "bpm": self.bpm
         }
