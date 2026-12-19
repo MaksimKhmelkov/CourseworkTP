@@ -1,92 +1,48 @@
 """
-Genre presets and configuration for music generation.
-Lab 1 connection: Python containers (dict, list, Enum).
+Basic music generation settings.
 """
 
 from enum import Enum
 from typing import Dict, List
-from generator.exceptions import InvalidGenreException
 
 
 class InstrumentType(Enum):
-    SINE = "sine"
-    TRIANGLE = "triangle"
-    PAD = "pad"
-    AMBIENT_PAD = "ambient_pad"
-    RHODES = "rhodes"
-    BASS = "bass"
-    SAW = "saw"
-    GUITAR = "guitar"
-    KICK = "kick"
-    SNARE = "snare"
-    Hihat = "hihat"
-    REST = "rest"
-    VINYL = "vinyl"
+    """Available instruments."""
+    LEAD = "lead"          # Main melody (piano-like)
+    GUITAR = "guitar"      # Acoustic guitar (occasional)
+    STRINGS = "strings"    # Background pad (always playing)
+    BELL = "bell"          # Accent chimes
+    BASS = "bass"          # Bass instrument
+    KICK = "kick"          # Bass drum
+    SNARE = "snare"        # Snare drum
+    HIHAT = "hihat"        # Hi-hat cymbal
+    REST = "rest"          # Silence/pause
 
 
-GENRES: Dict[str, Dict] = {
-    "rock": {
-        "name": "Rock",
-        "bpm": 120,
-        "base_freq": 110.00,
-        "scale": "minor",
-        "lead": InstrumentType.GUITAR,
-        "bass": InstrumentType.BASS,
-        "drums": [InstrumentType.KICK, InstrumentType.SNARE, InstrumentType.Hihat],
-        "note_duration_range": (0.15, 0.35),
-        "step_probability": 0.4,
-        "octave_range": 1,
-        "complexity": 0.8,
-        "description": "Fast tempo, minor key, electric guitar lead, full drum kit"
-    },
-    "calm": {
-        "name": "Calm",
-        "bpm": 50,
-        "base_freq": 261.63,
-        "scale": "major",
-        "lead": InstrumentType.AMBIENT_PAD,
-        "bass": InstrumentType.AMBIENT_PAD,
-        "drums": [],
-        "note_duration_range": (3.0, 6.0),
-        "step_probability": 0.95,
-        "octave_range": 1,
-        "complexity": 0.2,
-        "description": "Very slow tempo, major key, ambient pad, no drums, meditative"
-    },
-    "lofi": {
-        "name": "Lo-Fi",
-        "bpm": 70,
-        "base_freq": 146.83,
-        "scale": "minor",
-        "lead": InstrumentType.RHODES,
-        "bass": InstrumentType.BASS,
-        "drums": [InstrumentType.KICK, InstrumentType.Hihat],
-        "vinyl_crackle": True,
-        "note_duration_range": (0.5, 1.0),
-        "step_probability": 0.75,
-        "octave_range": 1,
-        "complexity": 0.5,
-        "description": "Medium tempo, Rhodes electric piano, vinyl crackle, chill beats"
-    }
+# Default generation settings
+DEFAULT_SETTINGS: Dict = {
+    "bpm": 100,                    # Tempo (beats per minute)
+    "base_freq": 220.0,            # Base frequency (Hz) - A3
+    "scale_type": "minor",         # Scale type: "major" or "minor"
+    "duration_sec": 20.0,          # Total duration in seconds
+    "alpha": 1.5,                  # Graph weight parameter (higher = smoother)
+    "min_note": 48,                # Minimum MIDI note (C3)
+    "max_note": 84,                # Maximum MIDI note (C6)
 }
 
-def get_available_genres() -> List[str]:
-    return list(GENRES.keys())
+
+# Scale intervals in semitones
+SCALES: Dict[str, List[int]] = {
+    "major": [0, 2, 4, 5, 7, 9, 11],
+    "minor": [0, 2, 3, 5, 7, 8, 10],
+}
 
 
-def get_genre(name: str) -> Dict:
-    genre_key = name.lower().strip()
-    if genre_key not in GENRES:
-        raise InvalidGenreException(genre_key, get_available_genres())
-    return GENRES[genre_key]
+def get_scale_intervals(scale_type: str) -> List[int]:
+    """Get scale intervals for given scale type."""
+    return SCALES.get(scale_type, SCALES["minor"])
 
 
-def display_genres() -> str:
-    output = "Available genres:\n"
-    output += "-" * 60 + "\n"
-    for key, genre in GENRES.items():
-        drums = ", ".join([d.value for d in genre["drums"]]) if genre["drums"] else "none"
-        output += f"  {genre['name']:10} | BPM: {genre['bpm']:3} | Lead: {genre['lead'].value:8} | Drums: {drums}\n"
-        output += f"  {'':10} | {genre['description']}\n"
-        output += "-" * 60 + "\n"
-    return output
+def midi_to_freq(midi_note: int) -> float:
+    """Convert MIDI note number to frequency in Hz."""
+    return 440.0 * (2.0 ** ((midi_note - 69) / 12.0))
