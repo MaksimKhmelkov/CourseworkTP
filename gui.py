@@ -177,6 +177,19 @@ class MusicGeneratorGUI:
 
     def generate(self, settings, filename):
         try:
+            # ===== НОВАЯ ЛОГИКА: уникальное имя файла =====
+            base, ext = os.path.splitext(filename)
+            candidate = filename
+            counter = 1
+        
+            # Если файл уже существует — добавляем _1, _2, _3...
+            while os.path.exists(candidate):
+                candidate = f"{base}_{counter}{ext}"
+                counter += 1
+        
+            filename = candidate
+            # ===== КОНЕЦ НОВОЙ ЛОГИКИ =====
+
             self.status_var.set("Building melody graph...")
             generator = MelodyGenerator(settings)
             composition = generator.generate()
