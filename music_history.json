@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "filename": "my_song_1.mp3",
+    "bpm": 100,
+    "scale": "minor",
+    "alpha": 1.5,
+    "duration": 20.0,
+    "size_kb": 774.5,
+    "created_at": "2026-12-19 14:23:52",
+    "path": "D:\\ProgrTechVVI-VVP2026\\CourseworkTP\\CourseworkTP\\my_song_1.mp3"
+  },
+  {
+    "filename": "my_song.mp3",
+    "bpm": 100,
+    "scale": "minor",
+    "alpha": 1.5,
+    "duration": 20.0,
+    "size_kb": 774.5,
+    "created_at": "2026-12-19 14:23:49",
+    "path": "D:\\ProgrTechVVI-VVP2026\\CourseworkTP\\CourseworkTP\\my_song.mp3"
+  }
+]
