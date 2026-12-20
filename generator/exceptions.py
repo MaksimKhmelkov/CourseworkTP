@@ -17,23 +17,6 @@ class MusicException(Exception):
     def __str__(self):
         return f"[MusicException] {self.message}"
 
-
-class InvalidGenreException(MusicException):
-    """
-    Raised when an invalid or unsupported genre is requested.
-    """
-    
-    def __init__(self, genre_name: str, available_genres: list = None):
-        self.genre_name = genre_name
-        self.available_genres = available_genres or []
-        
-        message = f"Genre '{genre_name}' is not supported."
-        if self.available_genres:
-            message += f" Available genres: {', '.join(self.available_genres)}"
-        
-        super().__init__(message)
-
-
 class AudioGenerationException(MusicException):
     """
     Raised when an error occurs during audio synthesis.
